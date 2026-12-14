@@ -15,7 +15,8 @@ You can install the development version of `midpack` like so:
 ``` r
 install.packages("devtools")
 library(devtools)
-devtools::install_github("kishanabalakrishnar/midpack") 
+devtools::install_github("kishanabalakrishnar/midpack") #to install the package without vignettes
+devtools::install_github("kishanabalakrishnar/midpack", build_vignettes = TRUE) #to install the package with vignettes 
 library(midpack)
 ```
 
