@@ -1,0 +1,144 @@
+---
+title: "Introduction to midpack"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{intro}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, include = FALSE}
+library(midpack)
+library(mice)
+```
+
+Missing data in datasets can introduce bias and reduce statistical power if not handled appropriately. Multiple imputation (MI) is a widely used approach for addressing missing data. This method creates multiple completed datasets by replacing missing values with plausible values generated from the observed data. A statistical model is then fit to each imputed dataset, and the resulting estimates are combined using Rubin's rules to account for both within- and between-imputation variability.
+
+Multiple Imputation then Deletion (MID) is an extension of this approach proposed by von Hippel (2007). Similar to standard multiple imputation, missing values are first imputed in multiple datasets. However, after imputation any observations with missing outcome values are removed before fitting the final model. As usual, regression estimates are then pooled across the imputed datasets.
+
+The rationale behind MID is the following:
+
+- Observations with missing outcome values do not contribute information to the regression of the outcome on the predictors and may add unnecessary variability (or noise) to the estimates.
+
+- Observations with missing outcomes may still contain useful information about the predictors, and can therefore improve imputation for cases where the outcome is observed. For this reason, they are retained during imputation and removed only prior to analysis.
+
+The `midpack` package provides tools for implementing and evaluating MID analyses:
+
+- Compare observations with missing and observed outcomes to examine potential differences.
+
+- Perform Multiple Imputation then Deletion using a single function.
+
+- Generate comparison tables between MID and standard MI estimates for sensitivity analyses.
+
+# Data: nhanes2
+
+To explore the various functions within `midpack`, we will use the dataset `nhanes2` from the `mice` package. This is a dataset with 25 rows and 4 variables containing data from the Second National Health and Nutritional Examination Survey, NHANES II. This is documented in `?nhanes2`
+
+```{r}
+head(mice::nhanes2)
+```
+
+# Functions
+
+`midpack` features three functions to assist with the implementation and assessment of the MID method:
+
+- `compare_missobs()`
+
+- `mid_imp()`
+
+- `compare_midmi()`
+
+## Assess differences in characteristics with compare_missobs()
+
+Before performing MID, you can compare the characteristics of observations with and without missing outcome. The function provides insight into potential systematic differences between observations that will be retained and those that will be excluded from regression analysis following MID.
+
+`compare_missobs()` extracts observations with missing outcome value and calculates descriptive statistics for each covariate in the dataset, as well as p_value and standardized mean difference (SMD) which allows to check how different observations with missing outcome are from those without missing outcome. Statistics are calculated using `CreateTableOne()` function from the `tableone` package.
+
+`compare_missobs()` takes parameters:
+
+- `data`: A data frame object containing the original data before MID
+
+- `outcome`: A character string of the outcome variable name, can only take one string.
+
+- `categorical`: A character vector specifying numerically coded categorical variables. Can take multiple variables with `c()`, and defaults to NULL
+
+The function returns a list containing a table of characteristics descriptive summaries and statistical tests and an object showing showing the proportion of missingness of outcome in the dataset.
+```{r}
+# continuous outcome
+compare_missobs(mice::nhanes2, outcome = "bmi", categorical = "age")
+```
+
+Outcome parameter can also be a categorical variable. 
+```{r}
+# categorical outcome
+compare_missobs(mice::nhanes2, outcome = "hyp", categorical = "age")
+```
+
+The results can be stored in an object and each component of the results can be retrieved separately.
+```{r}
+result <- compare_missobs(mice::nhanes2, outcome = "bmi", categorical = "age")
+result$table
+```
+
+```{r}
+result$percent_missing
+```
+
+## Run Multiple Imputation, then Deletion with mid_imp()
+
+`mid_imp()` performs MID in a single function call. Rather than requiring users to manually code each step of the imputation process, and subsequently remove observations with missing outcomes from each imputed data set, `mid_imp` does this in one clean step.
+
+The `data` argument specifies the input dataframe, while `y` specifies the outcome variable of interest. The `formula` argument defines the analysis model to be fit after imputation and deletion. Additional arguments allow users to customize the analysis, including model type (eg. lm or glm), model family, random seed, number of imputations (m), and maximum number of iterations (maxit).
+
+The function returns a `mira` object, which can then be pooled and summarized using standard functions from the `mice` package.
+
+```{r}
+#fitting a linear regression model
+bmi_mid <- mid_imp(data = mice::nhanes2, y = bmi, formula = bmi ~ hyp + chl, 
+model = lm)
+
+#we can summarize and pool using mice functions 
+summary(mice::pool(bmi_mid)) 
+```
+
+The function also allows users to customize key imputation parameters. By default, `model = lm`, `m = 10`, `maxit = 20`, and `seed = 100`. But these can be modified as needed.
+
+Additional arguments, supplied through `…`. For example, if users want to provide model-specific options, such as `family=binomial()` when fitting logistic regression models with `glm()`.
+
+```{r}
+hyp_mid <- mid_imp(data=mice::nhanes2, y = hyp, formula = hyp ~ bmi + chl, 
+model = glm, family = binomial(), m = 50, maxit = 15, seed = 123) 
+
+summary(mice::pool(hyp_mid)) 
+```
+
+Currently, custom imputation methods and predictor matrices are not supported. For simplicity, `mid_imp()` relies on the default imputation methods and predictor matrix generated by the mice package.
+
+## Comparing estimates with compare_midmi()
+
+`compare_midmi()` compares regression estimates and 95% confidence intervals from fitted models using MID and standard MI. This function allows you to see how the results differ between the two methods in a table format. The first argument represents the MID model and the second argument represents the MI model.
+
+```{r}
+# fitting MI model using the previous BMI example
+bmi_mice <- mice::mice(nhanes2, seed = 123, m = 50, maxit = 15, print = FALSE)
+bmi_mi <- with(bmi_mice, lm(bmi ~ hyp + chl))
+
+# comparing results
+compare_midmi(bmi_mid, bmi_mi)
+```
+
+Use `var` to specify the variables you want to include in the table.
+
+```{r}
+compare_midmi(bmi_mid, bmi_mi, var=c("hyp","chl"))
+```
+
+# References
+von Hippel PT. Regression with Missing Ys: An Improved Strategy for Analyzing Multiply Imputed Data. Sociological Methodology. 2007 Aug 1;37(1):83–117. doi:10.1111/j.1467-9531.2007.00180.x

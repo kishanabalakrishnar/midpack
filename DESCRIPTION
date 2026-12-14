@@ -1,0 +1,30 @@
+Package: midpack
+Title: Tools for Multiple Imputation, then Deletion (MID)
+Version: 0.1.0
+Authors@R: c(
+    person("Vicki", "Yiannakis", email = "vicki.yiannakis@mail.utoronto.ca", role = "aut"),
+    person("Patience", "Fakembe", email = "semtetam.fakembe@mail.utoronto.ca", role = "aut"),
+    person("Kishana", "Balakrishnar", email = "kishana2911@gmail.com", role = c("aut", "cre")))
+Description: Convenient functions for multiple imputation, then deletion (MID) in R. 
+    MID is an alternative method for handling missing data on outcomes, which involves imputing all 
+    missing values, then deleting observations with missing outcomes prior to fitting the regression model. 
+    This package provides tools to facilitate the implementation of MID in R, and examining differences 
+    between observations with observed and missing outcomes.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.1
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports: 
+    dplyr,
+    knitr,
+    mice,
+    stats,
+    tableone
+Depends: 
+    R (>= 3.5)
+LazyData: true
+Suggests: 
+    rmarkdown,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+VignetteBuilder: knitr
