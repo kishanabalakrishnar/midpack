@@ -19,10 +19,14 @@ test_that("Values Match", {
   # Results from the summary output of the pooled models
   mid_summary <- summary(mice::pool(mid.fit), conf.int = TRUE, conf.level = 0.95)
   mi_summary <- summary(mice::pool(mi.fit), conf.int = TRUE, conf.level = 0.95)
-  wind_mid_sum <- mid_summary[mid_summary$term == "Wind", c("estimate", "2.5 %", "97.5 %")]
-  wind_mi_sum <- mi_summary[mi_summary$term == "Wind", c("estimate", "2.5 %", "97.5 %")]
-  expected_mid <- sprintf("%.3f (%.3f, %.3f)", wind_mid_sum$estimate, wind_mid_sum[["2.5 %"]], wind_mid_sum[["97.5 %"]])
-  expected_mi <- sprintf("%.3f (%.3f, %.3f)", wind_mi_sum$estimate, wind_mi_sum[["2.5 %"]], wind_mi_sum[["97.5 %"]])
+  mid_ci <- intersect(c("conf.low", "2.5 %"), names(mid_summary))[1]
+  mid_hi <- intersect(c("conf.high", "97.5 %"), names(mid_summary))[1]
+  mi_ci <- intersect(c("conf.low", "2.5 %"), names(mi_summary))[1]
+  mi_hi <- intersect(c("conf.high", "97.5 %"), names(mi_summary))[1]
+  wind_mid_sum <- mid_summary[mid_summary$term == "Wind", ]
+  wind_mi_sum <- mi_summary[mi_summary$term == "Wind", ]
+  expected_mid <- sprintf("%.3f (%.3f, %.3f)", wind_mid_sum$estimate, wind_mid_sum[[mid_ci]], wind_mid_sum[[mid_hi]])
+  expected_mi <- sprintf("%.3f (%.3f, %.3f)", wind_mi_sum$estimate, wind_mi_sum[[mi_ci]], wind_mi_sum[[mi_hi]])
   
   expect_true(any(grepl(expected_mid, wind_row, fixed = TRUE)))
   expect_true(any(grepl(expected_mi, wind_row, fixed = TRUE)))

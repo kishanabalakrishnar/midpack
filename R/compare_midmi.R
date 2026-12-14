@@ -39,14 +39,22 @@ compare_midmi <- function(mid, mi, var = NULL) {
 
   # Gathering Estimates and 95% CIs
   ## MID Results
-  mid_results <- summary(mice::pool(mid), conf.int = TRUE, conf.level = 0.95) |> 
-    dplyr::select(term, estimate, `2.5 %`, `97.5 %`) |>
-    dplyr::rename(estimate_mid = estimate, ci_lower_mid = `2.5 %`, ci_upper_mid = `97.5 %`)
+  mid_results <- summary(mice::pool(mid), conf.int = TRUE, conf.level = 0.95)
+  mid_ci <- intersect(c("conf.low", "2.5 %"), names(mid_results))[1]
+  mid_hi <- intersect(c("conf.high", "97.5 %"), names(mid_results))[1]
+  mid_results <- mid_results |>
+    dplyr::select(term, estimate, dplyr::all_of(c(mid_ci, mid_hi))) |>
+    dplyr::rename(estimate_mid = estimate, ci_lower_mid = dplyr::all_of(mid_ci),
+                  ci_upper_mid = dplyr::all_of(mid_hi))
 
   ## MI Results
-  mi_results <- summary(mice::pool(mi), conf.int = TRUE, conf.level = 0.95) |> 
-    dplyr::select(term, estimate, `2.5 %`, `97.5 %`) |>
-    dplyr::rename(estimate_mi = estimate, ci_lower_mi = `2.5 %`, ci_upper_mi = `97.5 %`)
+  mi_results <- summary(mice::pool(mi), conf.int = TRUE, conf.level = 0.95)
+  mi_ci <- intersect(c("conf.low", "2.5 %"), names(mi_results))[1]
+  mi_hi <- intersect(c("conf.high", "97.5 %"), names(mi_results))[1]
+  mi_results <- mi_results |>
+    dplyr::select(term, estimate, dplyr::all_of(c(mi_ci, mi_hi))) |>
+    dplyr::rename(estimate_mi = estimate, ci_lower_mi = dplyr::all_of(mi_ci),
+                  ci_upper_mi = dplyr::all_of(mi_hi))
 
   ## Combining Results in One Table
   comparison_table <- dplyr::full_join(mid_results, mi_results, by = "term")
