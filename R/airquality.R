@@ -1,4 +1,4 @@
-#' Example data
+#' Example Data from Midpack
 #'
 #' Data on Air Quality from Base R.
 #'

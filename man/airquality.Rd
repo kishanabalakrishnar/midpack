@@ -3,7 +3,7 @@
 \docType{data}
 \name{airquality}
 \alias{airquality}
-\title{Example data}
+\title{Example Data from Midpack}
 \format{
 A data frame with 153 rows and 6 variables:
 \describe{

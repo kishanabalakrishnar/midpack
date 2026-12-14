@@ -1,4 +1,4 @@
-#' Example data
+#' Example Data from Midpack
 #'
 #' Data from the Second National Health and Nutrition Examination Survey (NHANES II).
 #'

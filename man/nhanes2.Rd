@@ -3,7 +3,7 @@
 \docType{data}
 \name{nhanes2}
 \alias{nhanes2}
-\title{Example data}
+\title{Example Data from Midpack}
 \format{
 A data frame with 25 rows and 4 variables:
 \describe{
